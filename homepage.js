@@ -1,5 +1,20 @@
 import interact from 'https://cdn.jsdelivr.net/npm/interactjs@1.10.27/+esm';
 
+const defaultCameraView = {
+  center: [-1.8495609403950177, -0.00023972372634748323],
+  zoom: -12.73000000000004,
+  angle: 0,
+};
+
+const cameraViews = new Map([
+  ['home', { center: [-0.916, 0.3048], zoom: -5.0 }],
+  ['home-original', { center: [-1.0, 0.0], zoom: 1.0 }],
+  ['about', { center: [-0.75379, -0.11206], zoom: -6.06 }],
+  ['info', { center: [0.34212, 0.52298], zoom: -6.06 }],
+  ['contact', { center: [-1.98619, -0.00031829], zoom: -12.89 }],
+  ['contact-original', { center: [-1.98619, -0.00031829], zoom: -2.4 }],
+]);
+
 main();
 
 //
@@ -428,13 +443,26 @@ function addInteractions(gl, camera, draw) {
   // Add window resize listener
   window.addEventListener('resize', draw, true);
 
-  // Defaults for camera location
-  const default_camera_angle = 0.0;
-  const default_camera_zoom = -5.0;
-  const default_camera_center = [-0.916, 0.3048];
-  camera.setAngle(default_camera_angle);
-  camera.setZoom(default_camera_zoom);
-  camera.setCenter(default_camera_center[0], default_camera_center[1]);
+  // A preview URL can select a historical camera view.
+  const viewName = new URLSearchParams(window.location.search).get('view');
+  const { center, zoom, angle = 0 } = cameraViews.get(viewName) ?? defaultCameraView;
+  camera.setAngle(angle);
+  camera.setZoom(zoom);
+  camera.setCenter(...center);
+
+  let cameraLogTimer;
+  function drawAndLogCamera() {
+    draw();
+    clearTimeout(cameraLogTimer);
+    cameraLogTimer = setTimeout(() => {
+      const view = {
+        center: Array.from(camera.center),
+        zoom: camera.zoom,
+        angle: camera.angle,
+      };
+      console.log('Homepage camera', JSON.stringify(view));
+    }, 250);
+  }
 
   // target elements with the "draggable" class
   interact('#glcanvas')
@@ -458,7 +486,7 @@ function addInteractions(gl, camera, draw) {
         move(event) {
           gestureListener(event, false);
           dragMoveListener(event, false);
-          draw();
+          drawAndLogCamera();
         },
         end: gestureListener
       },
@@ -481,7 +509,7 @@ function addInteractions(gl, camera, draw) {
     const center_y = camera.center[1] + scale * dy;
     camera.setCenter(center_x, center_y);
 
-    if (dodraw) draw();
+    if (dodraw) drawAndLogCamera();
   }
 
   // Convert the gesture to a zoom event
@@ -492,7 +520,7 @@ function addInteractions(gl, camera, draw) {
     zoomListener(zoomEvent, false);
     angleListener(event, false);
 
-    if (dodraw) draw();
+    if (dodraw) drawAndLogCamera();
   }
 
   // Add scroll event listener
@@ -504,7 +532,7 @@ function addInteractions(gl, camera, draw) {
     const zoom = camera.zoom + 0.005 * event.deltaY;
     camera.setZoom(zoom)
 
-    if (dodraw) draw();
+    if (dodraw) drawAndLogCamera();
   }
   gl.canvas.addEventListener('wheel', zoomListener);
 
