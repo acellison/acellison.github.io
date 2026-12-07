@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "acellison_github_io",
+  "project_id": "34e64e09-3a81-498c-a60c-781f69eb46ac"
+}
